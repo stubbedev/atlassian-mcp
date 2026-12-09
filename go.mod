@@ -13,7 +13,7 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.9.0
 	github.com/sergi/go-diff v1.4.5
 	github.com/thesyncim/goh264 v0.0.0-20260714162114-14b36a2bfcc4
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	golang.org/x/image v0.48.0
 )
 
