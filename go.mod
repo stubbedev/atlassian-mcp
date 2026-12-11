@@ -1,6 +1,6 @@
 module github.com/stubbedev/atlassian-mcp
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/gen2brain/avif v0.6.0
@@ -13,7 +13,7 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.9.0
 	github.com/sergi/go-diff v1.4.5
 	github.com/thesyncim/goh264 v0.0.0-20260714162114-14b36a2bfcc4
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.61.0
 	golang.org/x/image v0.48.0
 )
 
@@ -39,11 +39,11 @@ require (
 	github.com/tetratelabs/wazero v1.12.0 // indirect
 	github.com/xanzy/ssh-agent v0.3.3 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	gopkg.in/warnings.v0 v0.1.2 // indirect
 )

@@ -21,7 +21,7 @@
         # vendorHash is kept current by .github/workflows/flake.yml on any
         # change to go.mod / go.sum. If you bump deps locally, set this to
         # pkgs.lib.fakeHash, run `nix build`, and paste the reported hash.
-        vendorHash = "sha256-THoWfqOF20JhgYn8Qbh/JSx2HeRWWQOadYKh/vH7Ksg=";
+        vendorHash = "sha256-dILlFNafDLgvOML6e5xjUAOjxa7Fe026ZCY97J/nmVM=";
 
         # Version is embedded from package.json (single source of truth) — no -X needed.
         ldflags = [ "-s" "-w" ];
