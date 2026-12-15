@@ -268,8 +268,9 @@ func (c *Client) addPrComment(reviews *PRReviews, args map[string]any, repoRoot 
 	if created == nil {
 		return tool.TextResult(fmt.Sprintf("Comment added to PR #%d%s.%s", prID, pendingNote, attachmentSummary(uploaded))), nil
 	}
+	commentLink := c.commentURL(pk, rs, prID, created.ID)
 	if hasReply {
-		return tool.TextResult(fmt.Sprintf("Reply #%d added to comment #%d on PR #%d%s.%s", created.ID, replyToCommentID, prID, pendingNote, attachmentSummary(uploaded))), nil
+		return tool.TextResult(fmt.Sprintf("Reply #%d added to comment #%d on PR #%d%s.%s\n%s", created.ID, replyToCommentID, prID, pendingNote, attachmentSummary(uploaded), commentLink)), nil
 	}
 	location := ""
 	if arg.Has(args, "filePath") && arg.Has(args, "line") {
@@ -289,7 +290,7 @@ func (c *Client) addPrComment(reviews *PRReviews, args map[string]any, repoRoot 
 	if len(warnings) > 0 {
 		warnSuffix = "\n\nNote: " + strings.Join(warnings, " ")
 	}
-	return tool.TextResult(fmt.Sprintf("Comment #%d added to PR #%d%s%s.%s%s", created.ID, prID, location, pendingNote, attachmentSummary(uploaded), warnSuffix)), nil
+	return tool.TextResult(fmt.Sprintf("Comment #%d added to PR #%d%s%s.%s%s\n%s", created.ID, prID, location, pendingNote, attachmentSummary(uploaded), warnSuffix, commentLink)), nil
 }
 
 // ── Comment reference links ──────────────────────────────────────────────────
@@ -561,7 +562,7 @@ func (c *Client) UpdatePrComment(args map[string]any, repoRoot string) (tool.Res
 		}
 		threadStatus = ", thread=" + st
 	}
-	return tool.TextResult(fmt.Sprintf("Comment #%d updated (%s/%s%s).%s", updated.ID, state, severity, threadStatus, attachmentSummary(uploaded))), nil
+	return tool.TextResult(fmt.Sprintf("Comment #%d updated (%s/%s%s).%s\n%s", updated.ID, state, severity, threadStatus, attachmentSummary(uploaded), c.commentURL(pk, rs, prID, updated.ID))), nil
 }
 
 func (c *Client) deletePrComment(args map[string]any, repoRoot string) (tool.Result, error) {

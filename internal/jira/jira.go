@@ -27,6 +27,7 @@ import (
 	"github.com/stubbedev/atlassian-mcp/internal/logx"
 	"github.com/stubbedev/atlassian-mcp/internal/markup"
 	"github.com/stubbedev/atlassian-mcp/internal/media"
+	"github.com/stubbedev/atlassian-mcp/internal/text"
 	"github.com/stubbedev/atlassian-mcp/internal/tool"
 )
 
@@ -434,6 +435,7 @@ func validateCommentBody(body string) (string, bool, error) {
 	if EmojiRe.MatchString(trimmed) {
 		return "", false, errors.New("Jira comments must not include emoji. Use concise Jira wiki markup or plain text only.")
 	}
+	trimmed = text.ToASCII(trimmed)
 	wiki, converted := markup.MarkdownToJiraWiki(trimmed)
 	return wiki, converted, nil
 }
@@ -480,6 +482,10 @@ func (c *Client) issueURL(key string) string {
 	return c.baseURL + "/browse/" + url.PathEscape(key)
 }
 
+func (c *Client) commentURL(issueKey, commentID string) string {
+	return c.issueURL(issueKey) + "?focusedCommentId=" + url.PathEscape(commentID)
+}
+
 func (c *Client) projectURL(key string) string {
 	return c.baseURL + "/projects/" + url.PathEscape(key)
 }
@@ -498,7 +504,7 @@ func (c *Client) doRequest(apiBase, method, path string, body any) ([]byte, erro
 	reqURL := c.baseURL + apiBase + path
 	var reader io.Reader
 	if body != nil {
-		b, err := json.Marshal(body)
+		b, err := text.MarshalASCIIJSON(body)
 		if err != nil {
 			return nil, err
 		}
@@ -2089,7 +2095,7 @@ func (c *Client) IssueOverview(o IssueOverviewOpts) (tool.Result, error) {
 			lines = append(lines, "(none)")
 		} else {
 			for _, cm := range items {
-				lines = append(lines, fmt.Sprintf("--- #%s %s (%s) ---", cm.ID, cm.Author.DisplayName, slice10(cm.Created)), cm.Body, "")
+				lines = append(lines, fmt.Sprintf("--- #%s %s (%s) ---", cm.ID, cm.Author.DisplayName, slice10(cm.Created)), "URL: "+c.commentURL(o.IssueKey, cm.ID), cm.Body, "")
 			}
 		}
 	}
@@ -2471,6 +2477,7 @@ func (c *Client) comment(args map[string]any) (tool.Result, error) {
 
 func (c *Client) addComment(issueKey, body string, attachments []string, by markup.Authorship) (tool.Result, error) {
 	var actions []string
+	commentLink := c.issueURL(issueKey)
 	// Body is optional when only attaching files; required otherwise.
 	if strings.TrimSpace(body) != "" || len(attachments) == 0 {
 		v, converted, err := validateCommentBody(body)
@@ -2478,8 +2485,15 @@ func (c *Client) addComment(issueKey, body string, attachments []string, by mark
 			return tool.Result{}, err
 		}
 		v = markup.AppendAIMarkerWiki(v, by)
-		if _, err := c.api("POST", "/issue/"+url.PathEscape(issueKey)+"/comment", map[string]any{"body": v}); err != nil {
+		raw, err := c.api("POST", "/issue/"+url.PathEscape(issueKey)+"/comment", map[string]any{"body": v})
+		if err != nil {
 			return tool.Result{}, err
+		}
+		var created struct {
+			ID string `json:"id"`
+		}
+		if json.Unmarshal(raw, &created) == nil && created.ID != "" {
+			commentLink = c.commentURL(issueKey, created.ID)
 		}
 		actions = append(actions, "comment added"+wikiNote(converted))
 	}
@@ -2490,7 +2504,7 @@ func (c *Client) addComment(issueKey, body string, attachments []string, by mark
 		}
 		actions = append(actions, "attached "+strings.Join(names, ", "))
 	}
-	return tool.TextResult(fmt.Sprintf("%s on %s.", strings.Join(actions, ", "), issueKey)), nil
+	return tool.TextResult(fmt.Sprintf("%s on %s.\n%s", strings.Join(actions, ", "), issueKey, commentLink)), nil
 }
 
 func (c *Client) editComment(issueKey, commentID, body string, by markup.Authorship) (tool.Result, error) {
@@ -2517,7 +2531,7 @@ func (c *Client) editComment(issueKey, commentID, body string, by markup.Authors
 	if _, err := c.api("PUT", path, map[string]any{"body": v}); err != nil {
 		return tool.Result{}, err
 	}
-	return tool.TextResult(fmt.Sprintf("Comment %s updated on %s%s.", commentID, issueKey, wikiNote(converted))), nil
+	return tool.TextResult(fmt.Sprintf("Comment %s updated on %s%s.\n%s", commentID, issueKey, wikiNote(converted), c.commentURL(issueKey, commentID))), nil
 }
 
 func (c *Client) deleteComment(issueKey, commentID string) (tool.Result, error) {

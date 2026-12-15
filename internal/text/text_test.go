@@ -5,6 +5,49 @@ import (
 	"testing"
 )
 
+func TestToASCII(t *testing.T) {
+	cases := []struct {
+		in, want string
+	}{
+		{"plain ASCII", "plain ASCII"},
+		{"a → b — “quoted” …", "a -> b - \"quoted\" ..."},
+		{"café ✓", "caf? v"},
+		{"emoji 🚀 end", "emoji ? end"},
+	}
+	for _, tc := range cases {
+		if got := ToASCII(tc.in); got != tc.want {
+			t.Errorf("ToASCII(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+	for _, s := range []string{"a → b — “quoted” …", "emoji 🚀 end"} {
+		if got := ToASCII(ToASCII(s)); got != ToASCII(s) {
+			t.Errorf("ToASCII is not idempotent for %q: %q", s, got)
+		}
+	}
+	if got := ToASCII("x—y"); !isASCII(got) {
+		t.Errorf("ToASCII left non-ASCII bytes in %q", got)
+	}
+}
+
+func TestMarshalASCIIJSON(t *testing.T) {
+	got, err := MarshalASCIIJSON(map[string]any{
+		"text":   "a → b — “quoted” …",
+		"nested": map[string]any{"title": "café", "count": 2},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range got {
+		if b >= 0x80 {
+			t.Fatalf("MarshalASCIIJSON emitted non-ASCII byte %#x: %s", b, got)
+		}
+	}
+	want := `{"nested":{"count":2,"title":"caf?"},"text":"a -> b - \"quoted\" ..."}`
+	if string(got) != want {
+		t.Errorf("MarshalASCIIJSON = %s, want %s", got, want)
+	}
+}
+
 func TestPageText(t *testing.T) {
 	text := strings.Repeat("x", 100)
 	if got := Page(text, 0, 200, "charOffset", "maxChars"); got != text {

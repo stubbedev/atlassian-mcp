@@ -283,30 +283,30 @@ func collectFromCommentTree(c *bbComment, out map[string]*attachmentRef, order *
 	}
 }
 
-func formatCommentThread(c *bbComment, indent string, depth int) []string {
+func formatCommentThread(c *Client, pk, rs string, prID int, cm *bbComment, indent string, depth int) []string {
 	if depth > 20 {
 		return []string{indent + "... (deeply nested replies omitted)"}
 	}
 	author := "Unknown"
-	if c.Author != nil {
-		if c.Author.DisplayName != "" {
-			author = c.Author.DisplayName
-		} else if c.Author.Name != "" {
-			author = c.Author.Name
+	if cm.Author != nil {
+		if cm.Author.DisplayName != "" {
+			author = cm.Author.DisplayName
+		} else if cm.Author.Name != "" {
+			author = cm.Author.Name
 		}
 	}
 	date := ""
-	if c.CreatedDate != 0 {
-		date = " (" + formatBBDate(c.CreatedDate) + ")"
+	if cm.CreatedDate != 0 {
+		date = " (" + formatBBDate(cm.CreatedDate) + ")"
 	}
 	var flags []string
-	if st := c.State; st != "" && st != "OPEN" {
+	if st := cm.State; st != "" && st != "OPEN" {
 		flags = append(flags, st)
 	}
-	if sev := c.Severity; sev != "" && sev != "NORMAL" {
+	if sev := cm.Severity; sev != "" && sev != "NORMAL" {
 		flags = append(flags, sev)
 	}
-	if c.ThreadResolved != nil && *c.ThreadResolved {
+	if cm.ThreadResolved != nil && *cm.ThreadResolved {
 		flags = append(flags, "thread=RESOLVED")
 	}
 	flagStr := ""
@@ -314,11 +314,12 @@ func formatCommentThread(c *bbComment, indent string, depth int) []string {
 		flagStr = " [" + strings.Join(flags, "/") + "]"
 	}
 	lines := []string{
-		fmt.Sprintf("%s#%d%s %s%s (v%d)", indent, c.ID, flagStr, author, date, c.Version),
-		indent + c.Text,
+		fmt.Sprintf("%s#%d%s %s%s (v%d)", indent, cm.ID, flagStr, author, date, cm.Version),
+		indent + "URL: " + c.commentURL(pk, rs, prID, cm.ID),
+		indent + cm.Text,
 	}
-	for i := range c.Comments {
-		lines = append(lines, formatCommentThread(&c.Comments[i], indent+"  ", depth+1)...)
+	for i := range cm.Comments {
+		lines = append(lines, formatCommentThread(c, pk, rs, prID, &cm.Comments[i], indent+"  ", depth+1)...)
 	}
 	return lines
 }
@@ -536,7 +537,7 @@ func validateCommentText(textValue string) (string, error) {
 	if jira.EmojiRe.MatchString(trimmed) {
 		return "", errors.New("Bitbucket comments must not include emoji. Use concise plain text only.")
 	}
-	return trimmed, nil
+	return text.ToASCII(trimmed), nil
 }
 
 func validateSuggestionPlacement(textValue string) error {
@@ -612,7 +613,7 @@ func (c *Client) doRequest(apiBase, method, path string, body any) ([]byte, int,
 	reqURL := c.baseURL + apiBase + path
 	var reader io.Reader
 	if body != nil {
-		b, err := json.Marshal(body)
+		b, err := text.MarshalASCIIJSON(body)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -1294,7 +1295,7 @@ func (c *Client) GetPrOverview(reviews *PRReviews, args map[string]any, repoRoot
 				var blocks []string
 				for i := range data.Values {
 					collectFromCommentTree(&data.Values[i], attachmentRefs, &attachmentOrder)
-					blocks = append(blocks, strings.Join(formatCommentThread(&data.Values[i], "", 0), "\n"))
+					blocks = append(blocks, strings.Join(formatCommentThread(c, pk, rs, prID, &data.Values[i], "", 0), "\n"))
 				}
 				sections = append(sections, fmt.Sprintf("Comments (%d BLOCKER thread(s))%s:\n\n%s", len(data.Values), pageHintPaged(data.IsLastPage, data.NextPageStart), strings.Join(blocks, "\n\n")))
 			}
@@ -1323,7 +1324,7 @@ func (c *Client) GetPrOverview(reviews *PRReviews, args map[string]any, repoRoot
 			} else {
 				var blocks []string
 				for i := range filtered {
-					blocks = append(blocks, strings.Join(formatCommentThread(&filtered[i], "", 0), "\n"))
+					blocks = append(blocks, strings.Join(formatCommentThread(c, pk, rs, prID, &filtered[i], "", 0), "\n"))
 				}
 				paging := ""
 				if activityData != nil {

@@ -3,6 +3,7 @@ package bitbucket
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -98,6 +99,9 @@ func TestValidateCommentText(t *testing.T) {
 	if v, err := validateCommentText("  ok  "); err != nil || v != "ok" {
 		t.Errorf("got %q %v", v, err)
 	}
+	if v, err := validateCommentText("a – b — “quoted” …"); err != nil || v != "a - b - \"quoted\" ..." {
+		t.Errorf("non-ASCII text not folded to ASCII: got %q, %v", v, err)
+	}
 }
 
 func TestValidateSuggestionPlacement(t *testing.T) {
@@ -116,6 +120,54 @@ func TestParseBitbucketErrorDetails(t *testing.T) {
 	in := `{"errors":[{"message":"bad","context":"field"},{"message":"oops"}]}`
 	if got := parseBitbucketErrorDetails(in); got != "field: bad | oops" {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestDoRequestSendsASCIIJSON(t *testing.T) {
+	var raw []byte
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ = io.ReadAll(r.Body)
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer srv.Close()
+	c := NewBitbucketClient(srv.URL, "t", nil)
+	body := map[string]any{
+		"text": "a → b — “quoted” …",
+		"nested": map[string]any{
+			"title": "café",
+		},
+		"version": 3,
+	}
+	if _, err := c.request("POST", "/test", body); err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range raw {
+		if b >= 0x80 {
+			t.Fatalf("request body contains non-ASCII byte %#x: %s", b, raw)
+		}
+	}
+	var got struct {
+		Text   string `json:"text"`
+		Nested struct {
+			Title string `json:"title"`
+		} `json:"nested"`
+		Version int `json:"version"`
+	}
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Text != "a -> b - \"quoted\" ..." || got.Nested.Title != "caf?" || got.Version != 3 {
+		t.Errorf("unexpected sanitized body: %+v", got)
+	}
+}
+
+func TestFormatCommentThreadIncludesURL(t *testing.T) {
+	c := NewBitbucketClient("https://bb.example.com", "t", nil)
+	lines := formatCommentThread(c, "ENG", "api", 7, &bbComment{ID: 12, Text: "hi"}, "", 0)
+	joined := strings.Join(lines, "\n")
+	want := "https://bb.example.com/projects/ENG/repos/api/pull-requests/7/overview?commentId=12"
+	if !strings.Contains(joined, want) {
+		t.Errorf("comment thread has no URL %q:\n%s", want, joined)
 	}
 }
 

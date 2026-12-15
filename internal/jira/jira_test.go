@@ -3,6 +3,7 @@ package jira
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,34 @@ import (
 
 	"github.com/stubbedev/atlassian-mcp/internal/markup"
 )
+
+func TestDoRequestSendsASCIIJSON(t *testing.T) {
+	var raw []byte
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ = io.ReadAll(r.Body)
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer srv.Close()
+	c := NewJiraClient(srv.URL, "t", nil)
+	if _, err := c.doRequest("/rest/api/2", "POST", "/issue/FOO-1/comment", map[string]any{"body": "a – b — “quoted” …"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range raw {
+		if b >= 0x80 {
+			t.Fatalf("request body contains non-ASCII byte %#x: %s", b, raw)
+		}
+	}
+	if !strings.Contains(string(raw), `"body":"a - b - \"quoted\" ..."`) {
+		t.Errorf("body was not folded to ASCII: %s", raw)
+	}
+}
+
+func TestValidateCommentBodyFoldsNonASCII(t *testing.T) {
+	got, _, err := validateCommentBody("a – b — “quoted” …")
+	if err != nil || got != "a - b - \"quoted\" ..." {
+		t.Errorf("validateCommentBody = %q, %v", got, err)
+	}
+}
 
 func TestBuildJQL(t *testing.T) {
 	if j, _ := buildJQL("", "project = FOO", "", "", "", ""); j != "project = FOO" {

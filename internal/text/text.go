@@ -1,8 +1,11 @@
 package text
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 // Page returns the window [offset, offset+limit) of text, and — when there
@@ -29,6 +32,94 @@ func Page(text string, offset, limit int, offsetArg, limitArg string) string {
 		return chunk
 	}
 	return chunk + fmt.Sprintf("\n\n... (truncated, %d more chars — pass %s=%d for the next chunk, or raise %s)", remaining, offsetArg, end, limitArg)
+}
+
+var asciiReplacements = map[rune]string{
+	'\u00a0': " ", '\u2007': " ", '\u202f': " ", '\u2009': " ", '\u200b': "",
+	'\u2018': "'", '\u2019': "'", '\u201a': "'", '\u201b': "'",
+	'\u201c': "\"", '\u201d': "\"", '\u201e': "\"", '\u201f': "\"",
+	'\u2010': "-", '\u2011': "-", '\u2012': "-", '\u2013': "-", '\u2014': "-", '\u2015': "-", '\u2212': "-",
+	'\u2026': "...",
+	'\u2022': "*", '\u00b7': "*", '\u2023': "*", '\u2043': "*",
+	'\u2190': "<-", '\u2192': "->", '\u2194': "<->", '\u21d0': "<=", '\u21d2': "=>",
+	'\u2713': "v", '\u2714': "v", '\u2717': "x", '\u2718': "x",
+	'\u00d7': "x", '\u00a9': "(c)", '\u00ae': "(r)", '\u2122': "(tm)",
+	'\u200d': "", '\ufe0e': "", '\ufe0f': "",
+	'\u2028': "\n", '\u2029': "\n",
+}
+
+// ToASCII folds text to plain ASCII for endpoints that reject or crash on
+// non-ASCII payloads. Common typography maps to its ASCII equivalent; any
+// other non-ASCII rune becomes '?' so the loss stays visible.
+func ToASCII(s string) string {
+	if isASCII(s) {
+		return s
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		if r < 0x80 {
+			b.WriteRune(r)
+			continue
+		}
+		if repl, ok := asciiReplacements[r]; ok {
+			b.WriteString(repl)
+			continue
+		}
+		b.WriteRune('?')
+	}
+	return b.String()
+}
+
+func isASCII(s string) bool {
+	for i := range len(s) {
+		if s[i] >= 0x80 {
+			return false
+		}
+	}
+	return true
+}
+
+// MarshalASCIIJSON encodes a JSON request payload with every string value
+// folded to ASCII, so an API that rejects or crashes on non-ASCII text never
+// sees it. Numbers and non-string fields pass through unchanged.
+func MarshalASCIIJSON(body any) ([]byte, error) {
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encoding JSON request body: %w", err)
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var payload any
+	if err := dec.Decode(&payload); err != nil {
+		return nil, fmt.Errorf("re-reading JSON request body: %w", err)
+	}
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(asciiJSONValue(payload)); err != nil {
+		return nil, fmt.Errorf("encoding ASCII JSON request body: %w", err)
+	}
+	return bytes.TrimSuffix(buf.Bytes(), []byte("\n")), nil
+}
+
+func asciiJSONValue(v any) any {
+	switch x := v.(type) {
+	case string:
+		return ToASCII(x)
+	case []any:
+		for i := range x {
+			x[i] = asciiJSONValue(x[i])
+		}
+		return x
+	case map[string]any:
+		for k, val := range x {
+			x[k] = asciiJSONValue(val)
+		}
+		return x
+	default:
+		return v
+	}
 }
 
 func Unique(in []string) []string {

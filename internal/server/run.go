@@ -179,9 +179,14 @@ func buildInstructions(cfg config.Config) string {
 	w("")
 	w("## Writing style")
 	w("- Smallest output that still communicates, everywhere: tickets, comments, PR descriptions, review replies.")
+	w("- Plain ASCII only in Bitbucket and Jira writes: comments, PR titles, descriptions, task text, ticket summaries, descriptions and merge messages. Bitbucket Server returns 500 on non-ASCII characters; the server folds typography to ASCII before sending, but use `->`, `-`, straight quotes and `...` instead of arrows, dashes and smart quotes.")
 	w("- Jira tickets are simple specs: what is wrong or needed, repro steps or acceptance criteria, a fenced code example when code is the point — nothing else.")
 	w("- Brief, well-formatted text: short paragraphs, lists for enumerations, fenced code with a language for anything the reader runs or reads as code.")
 	w("- No chit-chat: no greetings, no apologies, no restating the ticket/PR/diff back at its reader, no \"let me know\" closers.")
+	w("")
+	w("## Linking what you mention")
+	w("- Whenever a response mentions a Jira ticket, a Bitbucket PR, or a comment, render it as a markdown link that carries its title or a short summary: `[KON-123: Fix login timeout](url)`, `[PR #42: Add retry logic](url)`, `[comment #7: Retries are too tight](url)`. Never mention one as a bare key or number like `KON-123` or `#100234` — the user cannot tell what it is or click it.")
+	w("- Use the URL returned by the tool for that exact ticket, PR, or comment; tool results include a `URL:` line or link for each.")
 
 	return b.String()
 }
