@@ -43,14 +43,36 @@ var asciiReplacements = map[rune]string{
 	'\u2022': "*", '\u00b7': "*", '\u2023': "*", '\u2043': "*",
 	'\u2190': "<-", '\u2192': "->", '\u2194': "<->", '\u21d0': "<=", '\u21d2': "=>",
 	'\u2713': "v", '\u2714': "v", '\u2717': "x", '\u2718': "x",
-	'\u00d7': "x", '\u00a9': "(c)", '\u00ae': "(r)", '\u2122': "(tm)",
-	'\u200d': "", '\ufe0e': "", '\ufe0f': "",
+	'\u00d7': "x", '\u00a9': "(c)", '\u00ae': "(r)", '\u2122': "(tm)", '\u2139': ":information_source:",
+	'\u200d': "", '\u20e3': "", '\ufe0e': "", '\ufe0f': "",
+	'\U0001f3fb': "", '\U0001f3fc': "", '\U0001f3fd': "", '\U0001f3fe': "", '\U0001f3ff': "",
 	'\u2028': "\n", '\u2029': "\n",
+	'🚀': ":rocket:", '✅': ":white_check_mark:", '❌': ":x:", '❎': ":negative_squared_cross_mark:",
+	'☑': ":ballot_box_with_check:", '⚠': ":warning:", '❗': ":exclamation:", '❓': ":question:",
+	'👍': ":thumbsup:", '👎': ":thumbsdown:", '👏': ":clap:", '🙏': ":pray:", '👀': ":eyes:", '🤔': ":thinking:",
+	'😀': ":grinning:", '😄': ":smile:", '😊': ":blush:", '😅': ":sweat_smile:", '😂': ":joy:", '😉': ":wink:",
+	'🙂': ":slightly_smiling_face:", '🙃': ":upside_down_face:", '😎': ":sunglasses:", '😢': ":cry:", '😭': ":sob:", '😡': ":rage:",
+	'❤': ":heart:", '💔': ":broken_heart:", '🎉': ":tada:", '🔥': ":fire:", '✨': ":sparkles:", '💡': ":bulb:",
+	'🐛': ":bug:", '🐞': ":beetle:", '🔧': ":wrench:", '🔨': ":hammer:", '🛠': ":hammer_and_wrench:", '⚙': ":gear:",
+	'🧪': ":test_tube:", '📝': ":memo:", '📌': ":pushpin:", '📎': ":paperclip:", '🔗': ":link:", '📦': ":package:",
+	'📊': ":bar_chart:", '📈': ":chart_with_upwards_trend:", '📉': ":chart_with_downwards_trend:",
+	'📅': ":calendar:", '🗓': ":spiral_calendar:", '⏰': ":alarm_clock:", '⏳': ":hourglass:", '⏱': ":stopwatch:",
+	'🔍': ":mag:", '🔎': ":mag_right:", '🧹': ":broom:", '🚧': ":construction:", '🏗': ":building_construction:",
+	'💥': ":boom:", '🎯': ":dart:", '📣': ":loudspeaker:", '💬': ":speech_balloon:", '💯': ":100:",
+	'⭐': ":star:", '🌟': ":star2:", '🔴': ":red_circle:", '🟠': ":orange_circle:", '🟡': ":yellow_circle:",
+	'🟢': ":green_circle:", '🔵': ":blue_circle:", '🟣': ":purple_circle:", '⚫': ":black_circle:", '⚪': ":white_circle:",
+	'🚫': ":no_entry_sign:", '⛔': ":no_entry:", '🛑': ":octagonal_sign:", '🔒': ":lock:", '🔓': ":unlock:",
+	'🔑': ":key:", '🛡': ":shield:", '👤': ":bust_in_silhouette:", '🔁': ":repeat:", '🔄': ":arrows_counterclockwise:",
+	'➕': ":heavy_plus_sign:", '➖': ":heavy_minus_sign:", '⬆': ":arrow_up:", '⬇': ":arrow_down:",
+	'⬅': ":arrow_left:", '➡': ":arrow_right:", '🆘': ":sos:", '💻': ":computer:", '🖥': ":desktop_computer:",
+	'📱': ":iphone:", '☕': ":coffee:", '🍕': ":pizza:", '🎈': ":balloon:", '🏆': ":trophy:",
+	'🥇': ":first_place_medal:", '🚨': ":rotating_light:",
 }
 
 // ToASCII folds text to plain ASCII for endpoints that reject or crash on
-// non-ASCII payloads. Common typography maps to its ASCII equivalent; any
-// other non-ASCII rune becomes '?' so the loss stays visible.
+// non-ASCII payloads. Common typography and emoji map to ASCII equivalents
+// (emoji to GitHub-style shortcodes); any other non-ASCII rune becomes '?' so
+// the loss stays visible.
 func ToASCII(s string) string {
 	if isASCII(s) {
 		return s

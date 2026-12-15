@@ -299,10 +299,7 @@ type jiraPageBoards struct {
 
 // ── Module-level helpers ─────────────────────────────────────────────────────
 
-var (
-	jiraKeyInBranchRe = regexp.MustCompile(`\b([A-Z][A-Z0-9]+)-\d+\b`)
-	EmojiRe           = regexp.MustCompile(`[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2190}-\x{21FF}\x{2B00}-\x{2BFF}\x{FE00}-\x{FE0F}\x{1F1E6}-\x{1F1FF}]`)
-)
+var jiraKeyInBranchRe = regexp.MustCompile(`\b([A-Z][A-Z0-9]+)-\d+\b`)
 
 func capText(value string, limit int) string {
 	if limit <= 0 {
@@ -425,17 +422,14 @@ func formatJiraError(status int, method, path, details string) string {
 }
 
 // validateCommentBody is the single gate every Jira comment write passes
-// through: emoji are rejected, and markdown is converted to wiki markup so a
-// comment renders as intended regardless of what the caller sent.
+// through: non-ASCII text and emoji are folded to ASCII, and markdown is
+// converted to wiki markup so a comment renders as intended regardless of
+// what the caller sent.
 func validateCommentBody(body string) (string, bool, error) {
-	trimmed := strings.TrimSpace(body)
+	trimmed := strings.TrimSpace(text.ToASCII(body))
 	if trimmed == "" {
 		return "", false, errors.New("Jira comment body must not be empty.")
 	}
-	if EmojiRe.MatchString(trimmed) {
-		return "", false, errors.New("Jira comments must not include emoji. Use concise Jira wiki markup or plain text only.")
-	}
-	trimmed = text.ToASCII(trimmed)
 	wiki, converted := markup.MarkdownToJiraWiki(trimmed)
 	return wiki, converted, nil
 }

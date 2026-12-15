@@ -12,14 +12,15 @@ func TestToASCII(t *testing.T) {
 		{"plain ASCII", "plain ASCII"},
 		{"a → b — “quoted” …", "a -> b - \"quoted\" ..."},
 		{"café ✓", "caf? v"},
-		{"emoji 🚀 end", "emoji ? end"},
+		{"emoji 🚀 end", "emoji :rocket: end"},
+		{"1️⃣ 👍🏽 ✅", "1 :thumbsup: :white_check_mark:"},
 	}
 	for _, tc := range cases {
 		if got := ToASCII(tc.in); got != tc.want {
 			t.Errorf("ToASCII(%q) = %q, want %q", tc.in, got, tc.want)
 		}
 	}
-	for _, s := range []string{"a → b — “quoted” …", "emoji 🚀 end"} {
+	for _, s := range []string{"a → b — “quoted” …", "emoji 🚀 end", "1️⃣ 👍🏽 ✅"} {
 		if got := ToASCII(ToASCII(s)); got != ToASCII(s) {
 			t.Errorf("ToASCII is not idempotent for %q: %q", s, got)
 		}
@@ -31,7 +32,7 @@ func TestToASCII(t *testing.T) {
 
 func TestMarshalASCIIJSON(t *testing.T) {
 	got, err := MarshalASCIIJSON(map[string]any{
-		"text":   "a → b — “quoted” …",
+		"text":   "a → b — “quoted” … 🚀",
 		"nested": map[string]any{"title": "café", "count": 2},
 	})
 	if err != nil {
@@ -42,7 +43,7 @@ func TestMarshalASCIIJSON(t *testing.T) {
 			t.Fatalf("MarshalASCIIJSON emitted non-ASCII byte %#x: %s", b, got)
 		}
 	}
-	want := `{"nested":{"count":2,"title":"caf?"},"text":"a -> b - \"quoted\" ..."}`
+	want := `{"nested":{"count":2,"title":"caf?"},"text":"a -> b - \"quoted\" ... :rocket:"}`
 	if string(got) != want {
 		t.Errorf("MarshalASCIIJSON = %s, want %s", got, want)
 	}

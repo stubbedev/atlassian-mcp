@@ -93,8 +93,8 @@ func TestValidateCommentText(t *testing.T) {
 	if _, err := validateCommentText("  "); err == nil {
 		t.Error("expected error for empty")
 	}
-	if _, err := validateCommentText("looks good 🚀"); err == nil {
-		t.Error("expected error for emoji")
+	if v, err := validateCommentText("looks good 🚀"); err != nil || v != "looks good :rocket:" {
+		t.Errorf("emoji mapping: got %q, %v", v, err)
 	}
 	if v, err := validateCommentText("  ok  "); err != nil || v != "ok" {
 		t.Errorf("got %q %v", v, err)

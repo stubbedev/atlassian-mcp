@@ -22,7 +22,6 @@ import (
 	"github.com/stubbedev/atlassian-mcp/internal/config"
 	"github.com/stubbedev/atlassian-mcp/internal/gitrepo"
 	"github.com/stubbedev/atlassian-mcp/internal/httpx"
-	"github.com/stubbedev/atlassian-mcp/internal/jira"
 	"github.com/stubbedev/atlassian-mcp/internal/logx"
 	"github.com/stubbedev/atlassian-mcp/internal/markup"
 	"github.com/stubbedev/atlassian-mcp/internal/media"
@@ -530,14 +529,11 @@ func formatBitbucketError(status int, method, path, details string) string {
 }
 
 func validateCommentText(textValue string) (string, error) {
-	trimmed := strings.TrimSpace(textValue)
+	trimmed := text.ToASCII(strings.TrimSpace(textValue))
 	if trimmed == "" {
 		return "", errors.New("Bitbucket comment text must not be empty.")
 	}
-	if jira.EmojiRe.MatchString(trimmed) {
-		return "", errors.New("Bitbucket comments must not include emoji. Use concise plain text only.")
-	}
-	return text.ToASCII(trimmed), nil
+	return trimmed, nil
 }
 
 func validateSuggestionPlacement(textValue string) error {

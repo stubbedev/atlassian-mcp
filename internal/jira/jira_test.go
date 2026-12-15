@@ -37,8 +37,8 @@ func TestDoRequestSendsASCIIJSON(t *testing.T) {
 }
 
 func TestValidateCommentBodyFoldsNonASCII(t *testing.T) {
-	got, _, err := validateCommentBody("a – b — “quoted” …")
-	if err != nil || got != "a - b - \"quoted\" ..." {
+	got, _, err := validateCommentBody("a – b — “quoted” … 🚀")
+	if err != nil || got != "a - b - \"quoted\" ... :rocket:" {
 		t.Errorf("validateCommentBody = %q, %v", got, err)
 	}
 }
