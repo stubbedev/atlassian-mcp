@@ -3,6 +3,7 @@ module github.com/stubbedev/atlassian-mcp
 go 1.27.5
 
 require (
+	github.com/anyascii/go v0.3.3
 	github.com/gen2brain/avif v0.6.0
 	github.com/gen2brain/heic v0.7.2
 	github.com/gen2brain/jpegxl v0.6.0

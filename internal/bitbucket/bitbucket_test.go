@@ -156,7 +156,7 @@ func TestDoRequestSendsASCIIJSON(t *testing.T) {
 	if err := json.Unmarshal(raw, &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Text != "a -> b - \"quoted\" ..." || got.Nested.Title != "caf?" || got.Version != 3 {
+	if got.Text != "a > b - \"quoted\" ..." || got.Nested.Title != "cafe" || got.Version != 3 {
 		t.Errorf("unexpected sanitized body: %+v", got)
 	}
 }

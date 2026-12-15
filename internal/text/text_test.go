@@ -10,10 +10,11 @@ func TestToASCII(t *testing.T) {
 		in, want string
 	}{
 		{"plain ASCII", "plain ASCII"},
-		{"a → b — “quoted” …", "a -> b - \"quoted\" ..."},
-		{"café ✓", "caf? v"},
+		{"a → b — “quoted” …", "a > b - \"quoted\" ..."},
+		{"café ✓", "cafe v"},
 		{"emoji 🚀 end", "emoji :rocket: end"},
 		{"1️⃣ 👍🏽 ✅", "1 :thumbsup: :white_check_mark:"},
+		{"日本語 Ελληνικά", "RiBenYu Ellinika"},
 	}
 	for _, tc := range cases {
 		if got := ToASCII(tc.in); got != tc.want {
@@ -25,8 +26,10 @@ func TestToASCII(t *testing.T) {
 			t.Errorf("ToASCII is not idempotent for %q: %q", s, got)
 		}
 	}
-	if got := ToASCII("x—y"); !isASCII(got) {
-		t.Errorf("ToASCII left non-ASCII bytes in %q", got)
+	for _, b := range []byte(ToASCII("x—y")) {
+		if b >= 0x80 {
+			t.Errorf("ToASCII left non-ASCII byte %#x", b)
+		}
 	}
 }
 
@@ -43,7 +46,7 @@ func TestMarshalASCIIJSON(t *testing.T) {
 			t.Fatalf("MarshalASCIIJSON emitted non-ASCII byte %#x: %s", b, got)
 		}
 	}
-	want := `{"nested":{"count":2,"title":"caf?"},"text":"a -> b - \"quoted\" ... :rocket:"}`
+	want := `{"nested":{"count":2,"title":"cafe"},"text":"a > b - \"quoted\" ... :rocket:"}`
 	if string(got) != want {
 		t.Errorf("MarshalASCIIJSON = %s, want %s", got, want)
 	}
