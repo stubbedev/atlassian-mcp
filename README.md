@@ -77,16 +77,22 @@ the ticket key in your branch, so most calls need neither.
 |---|---|---|
 | npx (Node 18+) | nothing | `npx -y @stubbedev/atlassian-mcp@latest` |
 | npm | `npm install -g @stubbedev/atlassian-mcp` | `atlassian-mcp` |
-| Composer (PHP 8.1+) | `composer require --dev stubbedev/atlassian-mcp` | `vendor/stubbedev/atlassian-mcp/bin/atlassian-mcp-native` |
+| Composer (PHP 8.1+) | `composer require --dev stubbedev/atlassian-mcp` | `vendor/bin/atlassian-mcp` |
 | Claude Desktop | open the `.mcpb` from the [latest release](https://github.com/stubbedev/atlassian-mcp/releases/latest) | — |
 | Binary | `atlassian-mcp_<os>_<arch>` from the [latest release](https://github.com/stubbedev/atlassian-mcp/releases/latest) | its path |
 | Go | `go install -tags nodynamic github.com/stubbedev/atlassian-mcp@latest` | `atlassian-mcp` |
 | Nix | `nix profile install github:stubbedev/atlassian-mcp` | `atlassian-mcp` |
 
 npm and Composer download the release binary for your platform, verify its checksum and
-cache it per version under `$XDG_CACHE_HOME/atlassian-mcp/`. Composer asks once to trust the
-plugin (`composer config allow-plugins.stubbedev/atlassian-mcp true` for CI); `composer
-global require` works too. To update, re-run the install, or `npx clear-npx-cache` for npx.
+cache it per version under `$XDG_CACHE_HOME/atlassian-mcp/`: npm at install time, Composer on
+first run. To update, re-run the install, or `npx clear-npx-cache` for npx.
+
+To download ahead of time with Composer, in an image build for example, run
+`vendor/bin/atlassian-mcp < /dev/null` as the user that will run the server. `composer global
+require` works too; the command is then `$(composer global config bin-dir --absolute)/atlassian-mcp`.
+
+The Composer package is no longer a plugin, so it needs no `allow-plugins` entry. The binary it
+used to place inside the package directory is gone: point clients at `vendor/bin/atlassian-mcp`.
 
 ### 3. Connect
 
@@ -203,7 +209,7 @@ do not run.
 | `ATLASSIAN_MCP_MARK_AI_TEXT` | `false` drops the `[AI]` attribution line | `true` |
 | `ATLASSIAN_MCP_TMP_TTL_DAYS` | Age limit for auto-saved attachments | `7` |
 | `ATLASSIAN_MCP_TMP_MAX_BYTES` | Size limit for auto-saved attachments | 1 GB |
-| `ATLASSIAN_MCP_SKIP_DOWNLOAD` | `1` skips the npm/Composer install-time download | unset |
+| `ATLASSIAN_MCP_SKIP_DOWNLOAD` | `1` skips the npm install-time download | unset |
 
 ---
 

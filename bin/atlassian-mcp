@@ -1,18 +1,15 @@
 #!/usr/bin/env php
 <?php
-// Composer launcher: the PHP twin of bin/cli.mjs. The Composer plugin
-// (src/ComposerPlugin.php) normally fetches the native binary at install time;
-// this fetches it on first run when the plugin was not allowed to, then hands
-// stdio to it.
+// Composer launcher (vendor/bin/atlassian-mcp): the PHP twin of bin/cli.mjs. It
+// fetches the native binary into the user's cache on first run, then hands stdio
+// to it.
 //
-// MCP clients can point at the native binary directly to skip PHP entirely.
-// Through this launcher, pcntl replaces the PHP process with the binary; without
-// pcntl (Windows, minimal PHP builds) the binary runs as a child that inherits
-// the real stdin/stdout, so there is still no per-message relaying.
+// With pcntl the binary replaces the PHP process; without it (Windows, minimal
+// PHP builds) the binary runs as a child that inherits the real stdin/stdout, so
+// there is no per-message relaying either way.
 
 declare(strict_types=1);
 
-// Loaded by path rather than the autoloader so a global install works too.
 require_once dirname(__DIR__) . '/src/Binary.php';
 
 try {

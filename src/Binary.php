@@ -44,17 +44,12 @@ final class Binary
 
     public static function ensure(): string
     {
-        $dest = dirname(__DIR__) . '/bin/' . self::NAME . '-native' . self::target()[2];
-        if (self::present($dest)) {
-            return $dest;
-        }
         $cached = self::cacheDir() . '/' . self::asset();
         if (!self::present($cached)) {
             self::fetch($cached);
         }
-        self::place($cached, $dest);
 
-        return $dest;
+        return $cached;
     }
 
     /** @return array{string, string, string} os, arch, executable extension */
@@ -127,19 +122,6 @@ final class Binary
     private static function present(string $file): bool
     {
         return is_file($file) && filesize($file) > 0;
-    }
-
-    private static function place(string $cached, string $dest): void
-    {
-        $tmp = self::tmpBeside($dest);
-        try {
-            if (!@link($cached, $tmp) && !@copy($cached, $tmp)) {
-                throw new \RuntimeException("Cannot link or copy {$cached} to {$tmp}: " . self::lastError());
-            }
-            self::commit($tmp, $dest);
-        } finally {
-            @unlink($tmp);
-        }
     }
 
     private static function commit(string $tmp, string $dest): void

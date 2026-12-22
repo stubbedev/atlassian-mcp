@@ -58,7 +58,7 @@ jobs:
           print("mcpb manifest OK", m["version"])
           EOF
 
-      # The Composer plugin and launcher only run on users' machines, so lint them here.
+      # The Composer launcher only runs on users' machines, so lint it here.
       - name: Composer package
         run: |
           composer validate --strict

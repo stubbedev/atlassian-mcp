@@ -60,7 +60,7 @@ One-time setup:
   Trusted Publisher in the package settings. No `NPM_TOKEN` is needed.
 - **Packagist** reads `composer.json` from each `v*` tag, so there is no workflow step.
   Submit the repository at <https://packagist.org/packages/submit> and keep the GitHub
-  integration enabled. `composer.json` has no `version`; the plugin reads `package.json` to
+  integration enabled. `composer.json` has no `version`; the launcher reads `package.json` to
   pick the release binary.
 
 ## Logo
